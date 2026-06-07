@@ -392,13 +392,29 @@ function initGoogleAuth(){
         try{
           if(resp.error){ setStatus('授權失敗：'+resp.error,'err'); return; }
           accessToken = resp.access_token;
+          try{ localStorage.setItem('gd_token', resp.access_token); }catch(e){}
           document.getElementById('authBtnTxt').textContent = '✓ 已授權';
-          document.getElementById('authBtn').style.color = 'var(--success)';
-          document.getElementById('authBtn').style.borderColor = 'var(--success)';
+          document.getElementById('authBtn').style.color = '#34d399';
+          document.getElementById('authBtn').style.borderColor = '#34d399';
           updateDriveBtn();
+          setStatus('Google Drive 授權成功','ok');
+          setTimeout(()=>{ const m=document.getElementById('statusMsg'); if(m.textContent.includes('授權成功'))m.textContent=''; },2000);
         }catch(e){ setStatus('授權回呼錯誤：'+e.message,'err'); }
+      },
+      error_callback: (err) => {
+        if(err.type === 'popup_closed') setStatus('授權視窗已關閉','err');
+        else setStatus('授權失敗：'+err.type,'err');
       }
     });
+    // 嘗試還原上次的 token（localStorage）
+    try{
+      const saved = localStorage.getItem('gd_token');
+      if(saved){ accessToken = saved; updateDriveBtn();
+        document.getElementById('authBtnTxt').textContent = '✓ 已授權';
+        document.getElementById('authBtn').style.color = '#34d399';
+        document.getElementById('authBtn').style.borderColor = '#34d399';
+      }
+    }catch(e){}
   }catch(e){ setStatus('Google 初始化失敗：'+e.message,'err'); }
 }
 

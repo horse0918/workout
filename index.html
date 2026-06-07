@@ -650,7 +650,7 @@ function logSet(){
   renderCurPanel();
   renderLogCount();
   saveSession();
-  document.getElementById('saveBtn').disabled=false;
+  updateDriveBtn();
   // flash
   const btn=document.getElementById('logSetBtn');
   btn.style.background='#1a6644';
@@ -676,7 +676,6 @@ function confirmDropSet(){
   renderCurPanel();
   renderLogCount();
   saveSession();
-  document.getElementById('saveBtn').disabled=false;
 }
 
 // Render current panel
@@ -782,7 +781,7 @@ function delExercise(idx){
   if(curEx===idx){curEx=null;resetCurPanel();}
   else if(curEx!==null&&curEx>idx)curEx--;
   renderLog();
-  document.getElementById('saveBtn').disabled=exercises.every(e=>!e.sets.length&&!e.dropSets.length);
+  updateDriveBtn();
 }
 
 function resetCurPanel(){
@@ -801,9 +800,9 @@ function resetCurPanel(){
 async function saveToNotion(){
   const filled=exercises.filter(e=>e.sets.length||e.dropSets.length);
   if(!filled.length) return;
-  const btn=document.getElementById('saveBtn');
+  const btn=document.getElementById('driveBtn');
   const sp=document.getElementById('spinner');
-  const txt=document.getElementById('saveBtnTxt');
+  const txt=document.getElementById('driveBtnTxt');
   const msg=document.getElementById('statusMsg');
   btn.disabled=true;btn.classList.add('loading');sp.style.display='block';
   txt.textContent='儲存中...';msg.textContent='連線 Notion...';msg.className='status-msg info';

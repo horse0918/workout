@@ -19,6 +19,7 @@
   --back:#34d399;  --back-bg:rgba(52,211,153,0.12);
   --shoulder:#a78bfa; --shoulder-bg:rgba(167,139,250,0.12);
   --leg:#fb923c;   --leg-bg:rgba(251,146,60,0.12);
+  --arm:#f87171;   --arm-bg:rgba(248,113,113,0.12);
   --ss0:#f472b6; --ss1:#38bdf8; --ss2:#fb923c; --ss3:#a3e635; --ss4:#e879f9;
   --r:14px; --r-lg:18px; --tab:56px;
 }
@@ -53,6 +54,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans TC',sans-seri
 .badge-背{background:var(--back-bg);color:var(--back)}
 .badge-肩{background:var(--shoulder-bg);color:var(--shoulder)}
 .badge-腿{background:var(--leg-bg);color:var(--leg)}
+.badge-手臂{background:var(--arm-bg);color:var(--arm)}
 .badge-核心{background:rgba(251,191,36,0.12);color:#fbbf24}
 .badge-ss{font-size:11px}
 .set-count-label{font-size:12px;color:var(--muted);font-family:'DM Mono',monospace}
@@ -112,10 +114,13 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans TC',sans-seri
 .muscle-tab.active-背{background:var(--back-bg);border-color:var(--back);color:var(--back)}
 .muscle-tab.active-肩{background:var(--shoulder-bg);border-color:var(--shoulder);color:var(--shoulder)}
 .muscle-tab.active-腿{background:var(--leg-bg);border-color:var(--leg);color:var(--leg)}
+.muscle-tab.active-手臂{background:var(--arm-bg);border-color:var(--arm);color:var(--arm)}
 .muscle-tab.active-核心{background:rgba(251,191,36,0.12);border-color:#fbbf24;color:#fbbf24}
 .ex-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.ex-btn{padding:14px 10px;background:var(--surface2);border:0.5px solid var(--border2);border-radius:12px;color:var(--text);font-size:14px;font-family:'Noto Sans TC',sans-serif;cursor:pointer;text-align:center;transition:all .12s}
+.ex-btn{position:relative;padding:14px 10px;background:var(--surface2);border:0.5px solid var(--border2);border-radius:12px;color:var(--text);font-size:14px;font-family:'Noto Sans TC',sans-serif;cursor:pointer;text-align:center;transition:all .12s}
 .ex-btn:active{transform:scale(.96)}
+.ex-btn-del{position:absolute;top:0;right:0;padding:5px 8px;color:var(--dim);font-size:11px}
+.ex-btn-del:active{color:var(--danger)}
 
 /* Drop set overlay */
 .ds-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;display:none;align-items:flex-end}
@@ -214,17 +219,17 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans TC',sans-seri
       <!-- Weight -->
       <div class="num-label">重量</div>
       <div class="num-row">
-        <button class="stepper" ontouchstart="startStep('weight',-2.5)" ontouchend="stopStep()" onclick="step('weight',-2.5)">−</button>
+        <button class="stepper" data-k="weight" data-d="-2.5">−</button>
         <div class="num-display" id="disp-weight">0<span>kg</span></div>
-        <button class="stepper" ontouchstart="startStep('weight',2.5)" ontouchend="stopStep()" onclick="step('weight',2.5)">＋</button>
+        <button class="stepper" data-k="weight" data-d="2.5">＋</button>
       </div>
       <div class="presets" id="weightPresets" style="margin-bottom:14px"></div>
       <!-- Reps -->
       <div class="num-label">次數</div>
       <div class="num-row">
-        <button class="stepper" ontouchstart="startStep('reps',-1)" ontouchend="stopStep()" onclick="step('reps',-1)">−</button>
+        <button class="stepper" data-k="reps" data-d="-1">−</button>
         <div class="num-display" id="disp-reps">10<span>次</span></div>
-        <button class="stepper" ontouchstart="startStep('reps',1)" ontouchend="stopStep()" onclick="step('reps',1)">＋</button>
+        <button class="stepper" data-k="reps" data-d="1">＋</button>
       </div>
       <div class="presets" style="margin-bottom:14px">
         <button class="preset-btn" onclick="setVal('reps',6)">6</button>
@@ -237,9 +242,9 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans TC',sans-seri
       <!-- Rest -->
       <div class="num-label">組間休息</div>
       <div class="num-row">
-        <button class="stepper" ontouchstart="startStep('rest',-15)" ontouchend="stopStep()" onclick="step('rest',-15)">−</button>
+        <button class="stepper" data-k="rest" data-d="-15">−</button>
         <div class="num-display" id="disp-rest">90<span>s</span></div>
-        <button class="stepper" ontouchstart="startStep('rest',15)" ontouchend="stopStep()" onclick="step('rest',15)">＋</button>
+        <button class="stepper" data-k="rest" data-d="15">＋</button>
       </div>
       <div class="presets">
         <button class="preset-btn" onclick="setVal('rest',30)">30s</button>
@@ -257,8 +262,15 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans TC',sans-seri
     <span class="set-preview" id="setPreview"></span>
   </button>
 
+  <!-- Rest countdown (appears after logging a set) -->
+  <div id="restTimer" style="display:none;align-items:center;justify-content:center;gap:12px;margin-bottom:10px;padding:11px;background:var(--surface);border:0.5px solid var(--border2);border-radius:var(--r);font-family:'DM Mono',monospace">
+    <span style="font-size:12px;color:var(--muted)">組間休息</span>
+    <span id="restTimerVal" style="font-size:24px;font-weight:500;color:var(--accent);min-width:64px;text-align:center"></span>
+    <button onclick="stopRestTimer()" style="background:none;border:none;color:var(--dim);font-size:15px;cursor:pointer;padding:2px 8px">✕</button>
+  </div>
+
   <!-- Drop set shortcut -->
-  <div style="display:flex;gap:8px;margin-bottom:10px" id="dsRow" style="display:none">
+  <div style="display:none;gap:8px;margin-bottom:10px" id="dsRow">
     <button class="next-btn" style="flex:1;color:var(--danger);border-color:rgba(255,92,92,.3)" onclick="openDSOverlay()">＋ Drop Set</button>
   </div>
 
@@ -355,6 +367,7 @@ const EXERCISES = {
   '背':['Pull Up','Reverse Grip Pull Up','Muscle Up','Lat Pull Down','窄握下拉','機械單邊下拉','寬握划船','窄握划船','滑輪單邊下拉'],
   '肩':['啞鈴肩推','機械肩推','側平舉','Face Pull','Reverse Fly','Cable Fly'],
   '腿':['槓鈴深蹲','Pendulum Squat','Hack Squat','Bulgarian Split Squat','Leg Extension','Leg Curl','RDL','臀推'],
+  '手臂':['啞鈴二頭彎舉','槓鈴彎舉','錘式彎舉','斜板彎舉','Cable 彎舉','三頭繩索下壓','過頭三頭伸展','Skull Crusher','窄握臥推'],
   '核心':['斜板仰臥起坐','懸掛抬腿捲腹','機械捲腹']
 };
 const SS_COLORS = ['#f472b6','#38bdf8','#fb923c','#a3e635','#e879f9'];
@@ -366,8 +379,11 @@ let curEx = null;
 let vals = {weight:0, reps:10, rest:90};
 let curType = 'normal';
 let curSS = null;
-let stepTimer = null;
-const lastWeights = {};
+// 各動作的上次重量：永久存在 localStorage，跨天保留
+const LW_KEY = 'workout-last-weights';
+let lastWeights = {};
+try{lastWeights = JSON.parse(localStorage.getItem(LW_KEY)) || {};}catch(e){lastWeights = {};}
+function saveLastWeights(){try{localStorage.setItem(LW_KEY, JSON.stringify(lastWeights));}catch(e){}}
 let pickerMuscle = Object.keys(EXERCISES)[0];
 
 // Date
@@ -443,6 +459,19 @@ function updateDriveBtn(){
   btn.disabled = !(accessToken && filled.length);
 }
 
+// token 約 1 小時過期（localStorage 還原的舊 token 也常已失效）；
+// 遇到 401 時清掉 token、重置授權狀態，提示重新授權
+function authExpired(){
+  accessToken = null;
+  try{ localStorage.removeItem('gd_token'); }catch(e){}
+  const ab = document.getElementById('authBtn');
+  ab.style.color = '';
+  ab.style.borderColor = '';
+  document.getElementById('authBtnTxt').textContent = 'Google 授權';
+  setStatus('授權已過期，請重新授權後再上傳','err');
+  updateDriveBtn();
+}
+
 // ── Upload to Drive ──
 async function uploadToDrive(){
   const filled = exercises.filter(e=>e.sets.length||e.dropSets.length);
@@ -476,6 +505,11 @@ async function uploadToDrive(){
       `https://www.googleapis.com/drive/v3/files?q=name='${filename}' and trashed=false&fields=files(id)`,
       {headers:{Authorization:`Bearer ${accessToken}`}}
     );
+    if(searchRes.status===401){
+      authExpired();
+      sp.style.display='none'; txt.textContent='⬆ 上傳至 Drive';
+      return;
+    }
     const searchData = await searchRes.json();
     const existingId = searchData.files?.[0]?.id;
 
@@ -502,6 +536,9 @@ async function uploadToDrive(){
 
     if(uploadRes.ok){
       setStatus(`✓ 已上傳 ${filename} 至 Drive`, 'ok');
+      txt.textContent='⬆ 上傳至 Drive';
+    } else if(uploadRes.status===401){
+      authExpired();
       txt.textContent='⬆ 上傳至 Drive';
     } else {
       const err = await uploadRes.json();
@@ -585,8 +622,27 @@ function updateDisp(k){
   document.getElementById('disp-'+k).innerHTML=`${vals[k]}<span>${unit}</span>`;
   updateSetPreview();
 }
-function startStep(k,d){stopStep();step(k,d);stepTimer=setInterval(()=>step(k,d),110);}
-function stopStep(){clearInterval(stepTimer);}
+// 點一下只加減一次；長按 450ms 後才開始連續加減。
+// touchstart 上 preventDefault 可擋掉瀏覽器補發的 click，避免一次點擊跳兩格。
+function bindSteppers(){
+  document.querySelectorAll('.stepper').forEach(btn=>{
+    const k=btn.dataset.k, d=parseFloat(btn.dataset.d);
+    let holdTimer=null, repeatTimer=null;
+    const start=e=>{
+      e.preventDefault();
+      stop();
+      step(k,d);
+      holdTimer=setTimeout(()=>{repeatTimer=setInterval(()=>step(k,d),120);},450);
+    };
+    const stop=()=>{clearTimeout(holdTimer);clearInterval(repeatTimer);};
+    btn.addEventListener('touchstart',start,{passive:false});
+    btn.addEventListener('touchend',stop);
+    btn.addEventListener('touchcancel',stop);
+    btn.addEventListener('mousedown',e=>{if(e.button===0)start(e);});
+    btn.addEventListener('mouseup',stop);
+    btn.addEventListener('mouseleave',stop);
+  });
+}
 function updateSetPreview(){
   if(curEx===null){document.getElementById('setPreview').textContent='';return;}
   document.getElementById('setPreview').textContent=`${vals.weight}kg × ${vals.reps}次`;
@@ -599,11 +655,24 @@ function openPicker(){
   document.getElementById('pickerOverlay').classList.add('open');
 }
 function closePicker(e){document.getElementById('pickerOverlay').classList.remove('open');document.getElementById('customExInput').value='';}
+// 自訂動作：存進 localStorage，之後永久出現在該肌群的清單中
+const CUSTOM_KEY='workout-custom-ex';
+let customEx={};
+try{customEx=JSON.parse(localStorage.getItem(CUSTOM_KEY))||{};}catch(e){customEx={};}
+function saveCustomEx(){try{localStorage.setItem(CUSTOM_KEY,JSON.stringify(customEx));}catch(e){}}
 function confirmCustomEx(){
   const input=document.getElementById('customExInput');
   const name=input.value.trim();
   if(!name) return;
+  const builtIn=(EXERCISES[pickerMuscle]||[]).includes(name);
+  const customs=customEx[pickerMuscle]||(customEx[pickerMuscle]=[]);
+  if(!builtIn && !customs.includes(name)){customs.push(name);saveCustomEx();}
   selectExercise(pickerMuscle, name);
+}
+function removeCustomEx(muscle,name){
+  customEx[muscle]=(customEx[muscle]||[]).filter(n=>n!==name);
+  saveCustomEx();
+  renderExGrid();
 }
 function renderMuscleTabs(){
   const el=document.getElementById('muscleTabs');
@@ -614,9 +683,23 @@ function renderMuscleTabs(){
 function selectPickerMuscle(m){pickerMuscle=m;renderMuscleTabs();renderExGrid();}
 function renderExGrid(){
   const el=document.getElementById('exGrid');
-  el.innerHTML=(EXERCISES[pickerMuscle]||[]).map(e=>
-    `<button class="ex-btn" onclick="selectExercise('${pickerMuscle}','${e}')">${e}</button>`
-  ).join('');
+  el.innerHTML='';
+  const make=(name,isCustom)=>{
+    const b=document.createElement('button');
+    b.className='ex-btn';
+    b.textContent=name;
+    b.onclick=()=>selectExercise(pickerMuscle,name);
+    if(isCustom){
+      const x=document.createElement('span');
+      x.textContent='✕';
+      x.className='ex-btn-del';
+      x.onclick=ev=>{ev.stopPropagation();removeCustomEx(pickerMuscle,name);};
+      b.appendChild(x);
+    }
+    el.appendChild(b);
+  };
+  (EXERCISES[pickerMuscle]||[]).forEach(n=>make(n,false));
+  (customEx[pickerMuscle]||[]).forEach(n=>make(n,true));
 }
 function selectExercise(muscle,name){
   closePicker();
@@ -658,21 +741,49 @@ function selectSS(g){curSS=g;renderSSStrip();if(curEx!==null)exercises[curEx].ss
 
 // Log a set
 function logSet(){
-  try{
   if(curEx===null) return;
   const ex=exercises[curEx];
   lastWeights[ex.name]=vals.weight;
+  saveLastWeights();
   ex.sets.push({weight:vals.weight,reps:vals.reps,rest:vals.rest});
   renderCurPanel();
   renderLogCount();
   saveSession();
   updateDriveBtn();
+  startRestTimer(vals.rest);
   // flash
   const btn=document.getElementById('logSetBtn');
   btn.style.background='#1a6644';
   btn.childNodes[0].textContent='✓ 記錄了！';
   setTimeout(()=>{btn.style.background='';btn.childNodes[0].textContent='記錄這組';},700);
-  }catch(e){ alert('記錄錯誤：'+e.message); }
+}
+
+// 組間休息倒數：記錄一組後自動開始，可按 ✕ 跳過
+let restTickTimer=null, restRemain=0;
+function startRestTimer(sec){
+  stopRestTimer();
+  if(!sec || sec<=0) return;
+  restRemain=sec;
+  document.getElementById('restTimer').style.display='flex';
+  updateRestDisplay();
+  restTickTimer=setInterval(()=>{
+    restRemain--;
+    if(restRemain<=0){
+      clearInterval(restTickTimer);restTickTimer=null;
+      const v=document.getElementById('restTimerVal');
+      v.textContent='開始！';
+      if(navigator.vibrate) navigator.vibrate([200,100,200]);
+      setTimeout(()=>{document.getElementById('restTimer').style.display='none';},2500);
+    } else updateRestDisplay();
+  },1000);
+}
+function updateRestDisplay(){
+  const m=Math.floor(restRemain/60), s=restRemain%60;
+  document.getElementById('restTimerVal').textContent=m?`${m}:${String(s).padStart(2,'0')}`:`${s}s`;
+}
+function stopRestTimer(){
+  clearInterval(restTickTimer);restTickTimer=null;
+  document.getElementById('restTimer').style.display='none';
 }
 
 // Drop set
@@ -743,8 +854,8 @@ function renderWeightPresets(name){
   ).join('');
 }
 
-function delSet(exIdx,setIdx){exercises[exIdx].sets.splice(setIdx,1);if(curEx===exIdx)renderCurPanel();renderLog();}
-function delDS(exIdx,dsIdx){exercises[exIdx].dropSets.splice(dsIdx,1);if(curEx===exIdx)renderCurPanel();renderLog();}
+function delSet(exIdx,setIdx){exercises[exIdx].sets.splice(setIdx,1);if(curEx===exIdx)renderCurPanel();renderLog();saveSession();}
+function delDS(exIdx,dsIdx){exercises[exIdx].dropSets.splice(dsIdx,1);if(curEx===exIdx)renderCurPanel();renderLog();saveSession();}
 
 function renderLogCount(){
   const total=exercises.reduce((a,e)=>a+e.sets.length+e.dropSets.length,0);
@@ -812,60 +923,8 @@ function resetCurPanel(){
   document.getElementById('changeExBtn').textContent='選擇動作';
 }
 
-// Save
-async function saveToNotion(){
-  const filled=exercises.filter(e=>e.sets.length||e.dropSets.length);
-  if(!filled.length) return;
-  const btn=document.getElementById('driveBtn');
-  const sp=document.getElementById('spinner');
-  const txt=document.getElementById('driveBtnTxt');
-  const msg=document.getElementById('statusMsg');
-  btn.disabled=true;btn.classList.add('loading');sp.style.display='block';
-  txt.textContent='儲存中...';msg.textContent='連線 Notion...';msg.className='status-msg info';
-
-  // Build description for Claude
-  let rows=[];
-  let order=1;
-  filled.forEach(ex=>{
-    const ssLabel=ex.ssGroup?`Super Set ${ex.ssGroup}`:'—';
-    ex.sets.forEach((s,i)=>{
-      rows.push(`${order++}. 動作:${ex.name}|部位:${ex.muscle}|組序:第${i+1}組|重量(kg):${s.weight}|次數:${s.reps}|休息(s):${s.rest}|SuperSet:${ssLabel}|DropSet:否`);
-    });
-    ex.dropSets.forEach(ds=>{
-      rows.push(`${order++}. 動作:${ex.name}(Drop Set)|部位:${ex.muscle}|重量:${ds.weights}|次數:${ds.reps}|SuperSet:${ssLabel}|DropSet:是`);
-    });
-  });
-
-  try{
-    const res=await fetch('https://api.anthropic.com/v1/messages',{
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({
-        model:'claude-sonnet-4-20250514',
-        max_tokens:2000,
-        mcp_servers:[{type:'url',url:'https://mcp.notion.com/mcp',name:'notion-mcp'}],
-        system:`你是 Notion 助手。將訓練資料逐一新增至 data_source_id: d8f6149e-7a0e-4317-a5c8-c5de7d8a2033。
-Schema: 動作名稱(title), 訓練日期(date), 肌群(select:胸/背/肩/腿/核心), 順序(number), Super Set 組(select:—/A/B/C/D/E), 組數(number，此處填組序), 重量 (kg)(number), 次數(number), 組間休息 (秒)(number), Drop Set(checkbox), Drop Set 備註(text), 備註(text)。
-注意：每一筆是一個「組」，動作名稱欄位填動作名稱（包含是哪一組）。全部完成後只回覆 JSON: {"success":true,"count":N}`,
-        messages:[{role:'user',content:`訓練日期：${trainDate}\n\n${rows.join('\n')}`}]
-      })
-    });
-    const data=await res.json();
-    const t=(data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('');
-    let ok=false,count=0;
-    try{const m=t.match(/\{[\s\S]*?\}/);if(m){const p=JSON.parse(m[0]);ok=p.success;count=p.count;}}catch(e){}
-    msg.textContent=ok?`✓ 已儲存 ${count} 筆至 Notion`:'儲存完成，請至 Notion 確認';
-    msg.className='status-msg ok';
-    clearSession();
-  }catch(e){
-    msg.textContent='連線失敗：'+e.message;
-    msg.className='status-msg err';
-    btn.disabled=false;
-  }
-  btn.classList.remove('loading');sp.style.display='none';txt.textContent='儲存至 Notion';
-}
-
 // Init
+bindSteppers();
 ['weight','reps','rest'].forEach(k=>updateDisp(k));
 loadDraft();
 </script>
